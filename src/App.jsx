@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchPaintings } from './api.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
 import Loader from './components/Loader.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
 import SearchForm from './components/SearchForm.jsx'
 
 export default function App() {
@@ -29,14 +30,17 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-semibold">Painting Catalog</h1>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold">Painting Catalog</h1>
+        <ThemeToggle />
+      </div>
 
       <SearchForm
         onSearch={(text) => setSearch((prev) => ({ query: text, attempt: prev.attempt + 1 }))}
       />
 
       {error ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-red-700 dark:text-red-400">
           Server error. Please try your request again in a minute.
         </p>
       ) : !paintings ? (
