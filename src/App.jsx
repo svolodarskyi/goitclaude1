@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchPaintings } from './api.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
+import ArtworkModal from './components/ArtworkModal.jsx'
 import Loader from './components/Loader.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import SearchForm from './components/SearchForm.jsx'
@@ -11,11 +12,23 @@ export default function App() {
   // `attempt` changes on every submit, so searching the same text retries.
   const [search, setSearch] = useState({ query: '', attempt: 0 })
   const { query } = search
+  const [selected, setSelected] = useState(null)
+  const openerRef = useRef(null)
+
+  const openPainting = (painting, opener) => {
+    openerRef.current = opener
+    setSelected(painting)
+  }
+  const closeModal = useCallback(() => {
+    setSelected(null)
+    if (openerRef.current?.isConnected) openerRef.current.focus()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
     setPaintings(null)
     setError(null)
+    setSelected(null)
 
     fetchPaintings(query, controller.signal)
       .then(setPaintings)
@@ -50,10 +63,15 @@ export default function App() {
       ) : (
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {paintings.map((painting) => (
-            <ArtworkCard key={painting.id} {...painting} />
+            <ArtworkCard
+              key={painting.id}
+              {...painting}
+              onOpen={(opener) => openPainting(painting, opener)}
+            />
           ))}
         </ul>
       )}
+      {selected && <ArtworkModal {...selected} onClose={closeModal} />}
     </main>
   )
 }

@@ -58,6 +58,7 @@ export async function fetchPaintings(query, signal) {
           id: value.objectID,
           title: value.title,
           imageUrl: value.primaryImageSmall,
+          details: value,
         })
       }
     }
