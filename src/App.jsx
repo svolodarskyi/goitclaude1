@@ -2,35 +2,47 @@ import { useEffect, useState } from 'react'
 import { fetchPaintings } from './api.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
 import Loader from './components/Loader.jsx'
+import SearchForm from './components/SearchForm.jsx'
 
 export default function App() {
   const [paintings, setPaintings] = useState(null)
   const [error, setError] = useState(null)
+  // `attempt` changes on every submit, so searching the same text retries.
+  const [search, setSearch] = useState({ query: '', attempt: 0 })
+  const { query } = search
 
   useEffect(() => {
     const controller = new AbortController()
+    setPaintings(null)
+    setError(null)
 
-    fetchPaintings(controller.signal)
+    fetchPaintings(query, controller.signal)
       .then(setPaintings)
       .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message)
+        if (err.name === 'AbortError') return
+        console.error(err)
+        setError(err.message)
       })
 
     return () => controller.abort()
-  }, [])
+  }, [search])
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="mb-6 text-3xl font-semibold">Painting Catalog</h1>
 
+      <SearchForm
+        onSearch={(text) => setSearch((prev) => ({ query: text, attempt: prev.attempt + 1 }))}
+      />
+
       {error ? (
         <p role="alert" className="text-red-700">
-          Could not load paintings. {error}
+          Server error. Please try your request again in a minute.
         </p>
       ) : !paintings ? (
         <Loader />
       ) : paintings.length === 0 ? (
-        <p>No paintings found.</p>
+        <p role="status">{query ? `No paintings found for “${query}”.` : 'No paintings found.'}</p>
       ) : (
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {paintings.map((painting) => (

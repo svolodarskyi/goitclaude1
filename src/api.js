@@ -1,8 +1,15 @@
 const BASE_URL = 'https://collectionapi.metmuseum.org/public/collection'
-const SEARCH_URL = `${BASE_URL}/v1.1/search?isHighlight=true&hasImages=true&medium=Paintings&q=*&offset=0&limit=40`
 const COUNT = 20
 const BATCH_SIZE = 5
 const TIMEOUT_MS = 10_000
+const SEARCH_URL = `${BASE_URL}/v1.1/search?hasImages=true&medium=Paintings&offset=0&limit=40`
+
+// An empty query lists the museum's highlights; otherwise search by title.
+function searchUrl(query) {
+  return query
+    ? `${SEARCH_URL}&title=true&q=${encodeURIComponent(query)}`
+    : `${SEARCH_URL}&isHighlight=true&q=*`
+}
 
 // fetch with a time limit, also cancelled when the caller's signal aborts.
 async function getJson(url, signal) {
@@ -29,11 +36,11 @@ async function getJson(url, signal) {
   }
 }
 
-export async function fetchPaintings(signal) {
+export async function fetchPaintings(query, signal) {
   // Search returns only IDs, so each painting needs its own request.
   // The museum blocks bursts of requests, so we go in small batches
   // and stop as soon as we have enough paintings.
-  const { objectIDs } = await getJson(SEARCH_URL, signal)
+  const { objectIDs } = await getJson(searchUrl(query), signal)
   const ids = objectIDs ?? [] // null when nothing matches
   const paintings = []
   let failure = null
